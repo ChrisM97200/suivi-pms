@@ -1,0 +1,57 @@
+:root{--ink:#111;--muted:#555;--line:#c9c9c9;--accent:#c62300}
+*{box-sizing:border-box}
+html,body{margin:0;background:#fff;color:var(--ink);font:17px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#top{position:sticky;top:0;z-index:5;background:#fff;border-bottom:2px solid var(--ink);padding:calc(8px + env(safe-area-inset-top)) 14px 8px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+#top b{font-size:18px}
+#top .sync{font-size:13px;border:1px solid var(--line);border-radius:20px;padding:6px 10px;min-height:36px;width:auto}
+main{max-width:720px;margin:0 auto;padding:14px 14px 110px}
+#nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:2px solid var(--ink);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+#nav a{flex:1;text-align:center;padding:14px 2px;min-height:56px;color:var(--ink);text-decoration:none;font-size:13px;font-weight:600}
+#nav a.on{background:var(--ink);color:#fff}
+h1{font-size:22px;margin:6px 0 12px}h2{font-size:18px;margin:22px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+p{margin:6px 0}.muted{color:var(--muted);font-size:15px}
+button,.btn,input,select,textarea{font:inherit;color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:10px;min-height:52px;padding:10px 12px;width:100%}
+button,.btn{cursor:pointer;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;text-align:center;text-decoration:none}
+button.primary,.btn.primary{background:var(--ink);color:#fff}
+button.danger{border-color:var(--accent);color:var(--accent)}
+button:disabled{opacity:.35;cursor:default}
+button.small{width:auto;min-height:48px;font-size:15px}
+label{display:block;font-weight:600;margin:12px 0 4px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
+.row{display:flex;gap:8px;align-items:center;margin:8px 0}.row>.grow{flex:1;min-width:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{width:auto;flex:1 0 auto;min-height:48px}
+.chips button[aria-pressed=true]{background:var(--ink);color:#fff}
+.card{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}
+.card.alert{border:3px solid var(--accent)}
+.banner{display:block;width:100%;background:var(--accent);color:#fff;border:0;margin:0 0 12px;padding:14px;border-radius:10px;font-weight:700;text-decoration:none;text-align:center}
+.nc{color:var(--accent);font-weight:700}.ok{font-weight:700}
+.task{display:flex;gap:10px;align-items:stretch;margin:8px 0}
+.task>button.check{width:56px;flex:none;font-size:22px}
+.task>button.body{flex:1;justify-content:flex-start;text-align:left;font-weight:400;border:1px solid var(--line);display:block}
+.task.done>button.body{color:var(--muted);text-decoration:line-through}
+.task.late>button.body{border:3px solid var(--accent)}
+.task time{font-weight:700;display:block}
+.big{font-size:34px;font-weight:800;text-align:center}
+.timer{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+.flow{list-style:none;padding:0;margin:0;counter-reset:f}
+.flow li{counter-increment:f;border:1.5px solid var(--ink);border-radius:10px;padding:10px;margin:0 0 22px;position:relative}
+.flow li::before{content:counter(f) ". ";font-weight:800}
+.flow li:not(:last-child)::after{content:"↓";position:absolute;bottom:-23px;left:50%;font-size:18px}
+.flow li.ccp{border:3px solid var(--accent)}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{border:1px solid #888;padding:5px;text-align:left;vertical-align:top}
+.scroll{overflow-x:auto}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+#modal[hidden],#toast[hidden]{display:none}
+#modal>div{background:#fff;width:100%;max-width:720px;max-height:90vh;overflow:auto;border-radius:16px 16px 0 0;padding:18px;border-top:6px solid var(--accent)}
+#toast{position:fixed;left:14px;right:14px;bottom:90px;background:var(--ink);color:#fff;padding:14px;border-radius:10px;text-align:center;z-index:30}
+img.thumb{max-width:120px;border:1px solid var(--line);border-radius:8px}
+#print{display:none}
+@media print{
+ @page{margin:12mm}
+ #top,#nav,main,#modal,#toast{display:none!important}
+ #print{display:block;font-size:11pt}
+ #print h1{font-size:18pt}#print h2{font-size:13pt;break-after:avoid}
+ #print tr{break-inside:avoid}
+ #print .poster{font-size:15pt}
+}
