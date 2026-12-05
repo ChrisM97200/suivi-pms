@@ -87,7 +87,8 @@ function liste(table,describe,pid){
 
 /* ---------- fiches ---------- */
 const V={};
-const entete=(n,pid)=>h`<h1>Fiche ${n} · ${FICHES[n]}</h1><p class="muted">${pid?nomP(pid):'Aucune prestation en cours : relevé enregistré hors prestation.'}</p>`;
+const AIDE={1:'Lis le thermomètre. Il faut 4 °C ou moins.',2:'Un produit à la fois : température, emballage, date.',3:'Note les pâtons et les lots, au fil de la préparation.',4:'Une température par glacière : 4 °C ou moins.',5:'Pique au cœur de la saucisse : 63 °C ou plus.',6:'Choisis la zone, puis touche chaque geste fait.',7:'Chaque personne répond avant de commencer.'};
+const entete=(n,pid)=>h`<h1>${['','🌡️','📦','🥖','🧊','🔥','🧽','🧑‍🍳'][n]} ${FICHES[n]}</h1><p class="aide">${AIDE[n].replace('4 °C',reg('tmax')+' °C').replace('63',reg('cuisson'))}</p><p class="muted">Fiche ${n} · ${pid?nomP(pid):'hors prestation'}</p>`;
 const taskInfo=q=>PLAN.find(t=>t.k===q.get('t'));
 
 V.frigo=q=>{const pid=pidNow(),t=taskInfo(q);const hr=new Date().getHours();
@@ -261,24 +262,39 @@ V.alertes=()=>{const L=all('non_conformites').reverse();
   <h2>Clôturées</h2>${c.length?c.map(carte):h`<p class="muted">Aucune.</p>`}`;};
 
 /* ---------- navigation ---------- */
+const ICO={frigo:'🌡️',recep:'📦',prod:'🥖',lot:'⏱️',glac:'🧊',cuis:'🔥',net:'🧽',perso:'🧑‍🍳',allerg:'⚠️',alertes:'🚨'};
+const COURT={f3m:'Frigo du matin',f3s:'Frigo du soir',f2m:'Frigo du matin',f2s:'Frigo du soir',glace:'Préparer la glace',mat:'Vérifier le matériel',orga:'Appeler l’organisateur',v0730:'Nettoyer avant de préparer',v0830:'Frigo du matin',v0915:'Faire les courses',v1030:'Ranger les courses',v1115:'Couper les légumes',v1145:'Nettoyer avant la farine',v1200:'Faire la pâte',v1430:'Former les pâtons',v1530:'Grand nettoyage',v1600:'Charger le matériel',v2000:'Frigo du soir',jfrigo:'Frigo avant de partir',jsante:'Santé et tenue',jdep:'Glacières au départ',jlot1:'Sortir le lot 1 et partir',jarr:'Glacières à l’arrivée',jnet:'Nettoyer le stand',jall:'Afficher les allergènes',jlot2:'Sortir le lot 2',jessai:'Essai de cuisson',jH:'Ouverture : lot 3',jlot4:'Sortir le lot 4',jlot5:'Sortir le lot 5',jmic:'Cuisson à mi-service',jmig:'Glacières à mi-service',jfinc:'Cuisson de fin',jfing:'Glacières de fin',jfinn:'Nettoyer le stand',jsoir:'Nettoyage du soir'};
+const icone=t=>t.f?ICO[t.f]:'✔️';
+const lien=t=>t.f?`#/${t.f}?t=${t.k}`:`#/tache?t=${t.k}`;
 function prochaine(p){const L=plan(p).filter(t=>!done(p,t.k));const recent=Date.now()-36e5*3;return L.find(t=>t.due>=recent)||L[0];}
-const lien=(t)=>t.f?`#/${t.f}?t=${t.k}`:'#/plan';
+const quand=d=>{const j=Math.round((new Date(d).setHours(0,0,0,0)-new Date().setHours(0,0,0,0))/864e5);return (j===0?'aujourd’hui':j===1?'demain':j===-1?'hier':j>1?`dans ${j} jours`:`il y a ${-j} jours`);};
+const heure=t=>`${quand(t.due)} à ${fmtT(t.due)}`;
+const tuile=(href,ico,titre,sous)=>h`<a class="tuile" href="${href}"><span>${ico}</span><b>${titre}</b>${sous?h`<small>${sous}</small>`:''}</a>`;
+const ligne=(href,ico,titre,sous)=>h`<a class="ligne" href="${href}"><span class="rond">${ico}</span><span class="grow"><b>${titre}</b>${sous?h`<small>${sous}</small>`:''}</span><i>›</i></a>`;
 V.accueil=()=>{const p=current(),o=ncOuvertes(),n=p&&prochaine(p);
-  const retards=p?plan(p).filter(t=>t.due<Date.now()&&!done(p,t.k)):[];
-  return h`${o.length?h`<a class="banner" href="#/alertes">⚠ ${o.length} non-conformité(s) ouverte(s) — traiter</a>`:''}
-  ${META.rappelFrigo&&Date.now()>=META.rappelFrigo?h`<a class="banner" href="#/frigo">Frigo à revérifier maintenant</a>`:''}
-  ${p?h`<h1>${p.lieu}</h1><p>${fmtD(p.date)} · ouverture ${p.heureH} · ${p.organisateur} · ${p.patons} pâtons · eau ${p.eau} · ${p.statut}</p>
-    ${n?h`<div class="card"><div class="muted">Prochaine tâche · ${fmtD(n.due)} à ${fmtT(n.due)}</div><p><b>${n.titre}</b></p><a class="btn primary" href="${lien(n)}">Ouvrir</a></div>`:h`<div class="card">Toutes les tâches sont cochées.</div>`}
-    ${retards.length?h`<p class="nc">${retards.length} tâche(s) en retard dans le plan de marche.</p>`:''}`:h`<h1>Aucune prestation en cours</h1>${isOwner()?h`<a class="btn primary" href="#/prestations">Créer une prestation</a>`:''}`}
-  <div class="grid"><a class="btn primary" href="#/releve">Relevé rapide</a><a class="btn" href="#/plan">Plan de marche</a><a class="btn" href="#/prestations">Prestations</a><a class="btn" href="#/allerg">Allergènes</a><a class="btn" href="#/schemas">Aide et schémas</a><a class="btn" href="#/export">Export</a><a class="btn" href="#/reglages">Réglages</a><a class="btn" href="#/alertes">Alertes</a></div>`;};
-V.releve=()=>h`<h1>Relevé rapide</h1><div class="grid">${[['frigo',1],['recep',2],['prod',3],['glac',4],['cuis',5],['net',6],['perso',7],['allerg',8],['alertes',9]].map(([r,n])=>h`<a class="btn" style="min-height:76px" href="#/${r}">${n}. ${FICHES[n]}</a>`)}</div>`;
+  const alertes=h`${o.length?h`<a class="banner" href="#/alertes">🚨 ${o.length} problème${o.length>1?'s':''} à régler ›</a>`:''}${META.rappelFrigo&&Date.now()>=META.rappelFrigo?h`<a class="banner" href="#/frigo">🌡️ Revérifier le frigo maintenant ›</a>`:''}`;
+  const rapides=h`<h2>Noter un relevé</h2><div class="tuiles">${tuile('#/frigo','🌡️','Frigo')}${tuile('#/glac','🧊','Glacières')}${tuile('#/cuis','🔥','Cuisson')}${tuile('#/net','🧽','Nettoyage')}</div><p><a class="btn" href="#/releve">Autres fiches</a></p>`;
+  if(!p)return h`${alertes}<div class="hero"><h1>Bonjour ${META.nom} 👋</h1><p>L’appli te guide étape par étape pour chaque marché.</p>
+    <ol class="etapes"><li><b>Crée ta prestation</b> : date, lieu, heure d’ouverture.</li><li><b>Suis les étapes</b> : une tâche à la fois.</li><li><b>Exporte</b> tes relevés à la fin.</li></ol>
+    ${isOwner()?h`<a class="btn primary" href="#/nouvelle">➕ Créer une prestation</a>`:h`<p class="muted">L’exploitant doit d’abord créer une prestation.</p>`}</div>${rapides}`;
+  const L=plan(p),faites=L.filter(t=>done(p,t.k)).length,suite=n?L.filter(t=>!done(p,t.k)&&t.due>=n.due&&t.k!==n.k).slice(0,2):[];
+  const retards=L.filter(t=>t.due<Date.now()-36e5*3&&!done(p,t.k)).length;
+  return h`${alertes}<div class="presta"><div><b>${p.lieu}</b><small>${fmtD(p.date)} · ouverture ${p.heureH} · ${quand(p.date+'T12:00')}</small></div><div class="barre"><i style="width:${Math.round(100*faites/L.length)}%"></i></div><small>${faites} étapes faites sur ${L.length}</small></div>
+  ${n?h`<div class="maintenant"><small>À FAIRE ${n.due<=Date.now()?'MAINTENANT':'ENSUITE'}</small><div class="grosico">${icone(n)}</div><h1>${COURT[n.k]}</h1><p>${n.titre}</p><p class="muted">Prévu ${heure(n)}</p><a class="btn primary" href="${lien(n)}">C’est parti ›</a></div>`:h`<div class="maintenant"><div class="grosico">🎉</div><h1>Tout est fait</h1><a class="btn primary" href="#/export">Voir le bilan</a></div>`}
+  ${suite.length?h`<h2>Après</h2>${suite.map(t=>ligne(lien(t),icone(t),COURT[t.k],heure(t)))}`:''}
+  ${retards?h`<p><a class="btn danger" href="#/plan">${retards} étape${retards>1?'s':''} passée${retards>1?'s':''} non cochée${retards>1?'s':''}</a></p>`:''}${rapides}`;};
+V.releve=()=>h`<h1>Quel relevé ?</h1><div class="tuiles">${tuile('#/frigo','🌡️','Frigo','Température')}${tuile('#/glac','🧊','Glacières','Température')}${tuile('#/cuis','🔥','Cuisson','À cœur')}${tuile('#/net','🧽','Nettoyage','Les 5 gestes')}${tuile('#/recep','📦','Courses','Réception')}${tuile('#/prod','🥖','Pâte','Production')}${tuile('#/lot','⏱️','Pâtons','Minuteurs')}${tuile('#/perso','🧑‍🍳','Hygiène','Santé, tenue')}${tuile('#/allerg','⚠️','Allergènes','Affiche')}${tuile('#/alertes','🚨','Problème','Le signaler')}</div>`;
+V.plus=()=>h`<h1>Plus</h1>${ligne('#/prestations','📅','Mes prestations','Créer, ouvrir, clôturer')}${ligne('#/export','📤','Exporter','PDF et tableur pour la DDPP')}${ligne('#/allerg','⚠️','Allergènes','L’affiche du stand')}${ligne('#/schemas','📖','Aide','Schémas et que faire en cas de problème')}${ligne('#/reglages','⚙️','Réglages','Seuils, codes, Google Sheet')}`;
+V.tache=q=>{const p=current(),t=p&&plan(p).find(x=>x.k===q.get('t'));if(!t)return V.accueil();const d=done(p,t.k);
+  return h`<div class="maintenant"><div class="grosico">${icone(t)}</div><h1>${COURT[t.k]}</h1><p>${t.titre}</p><p class="muted">Prévu ${heure(t)}</p>${canWrite()?h`<button class="primary" data-a="${on(async()=>{await setDone(p.id,t.k,!d);await startIfNeeded(p.id);location.hash='#/accueil';})}">${d?'Décocher':'✓ C’est fait'}</button>`:''}</div>`;};
 
 const relH=m=>{if(!m)return 'H';const a=Math.abs(m),mm=a%60;return `H ${m<0?'−':'+'} ${Math.floor(a/60)} h${mm?' '+mm:''}`;};
-V.plan=()=>{const p=current();if(!p)return h`<h1>Plan de marche</h1><p>Aucune prestation en cours.</p><a class="btn" href="#/prestations">Prestations</a>`;
-  let jour=null;
-  return h`<h1>Plan de marche</h1><p class="muted">${nomP(p.id)} · H = ${p.heureH}</p>${plan(p).map(t=>{const sep=t.jour!==jour;jour=t.jour;const d=done(p,t.k);
-    return h`${sep?h`<h2>${t.jour===0?'Jour J':t.jour===-1?'Veille (J-1)':'J'+t.jour} · ${fmtD(t.due)}</h2>`:''}<div class="task ${d?'done':t.due<Date.now()?'late':''}"><button class="check ${d?'primary':''}" aria-label="cocher ${t.titre}" ${canWrite()?'':'disabled'} data-a="${on(async()=>{await setDone(p.id,t.k,!d);await startIfNeeded(p.id);render();})}">${d?'✓':''}</button><button class="body" data-a="${on(()=>location.hash=lien(t))}"><time>${fmtT(t.due)}${t.rel!==undefined&&t.k!=='jsoir'?' · '+relH(t.rel):''}</time>${t.titre}${t.f?' ›':''}</button></div>`;})}
-  <h2>Rappels</h2><button data-a="${on(()=>ics(p))}">📅 Ajouter les rappels à l’agenda du téléphone</button><p class="muted">Méthode la plus fiable : les rappels de l’application ne sonnent que lorsqu’elle est ouverte.</p>`;};
+V.plan=q=>{const p=current();if(!p)return h`<h1>Étapes</h1><p>Aucune prestation en cours.</p>${isOwner()?h`<a class="btn primary" href="#/nouvelle">➕ Créer une prestation</a>`:''}`;
+  const L=plan(p),n=prochaine(p),phase=t=>t.jour<-1?'avant':t.jour<0?'veille':'jourj';
+  const sel=q.get('v')||(n?phase(n):'jourj');
+  return h`<h1>Étapes</h1><div class="onglets">${[['avant','Avant'],['veille','La veille'],['jourj','Jour J']].map(([k,l])=>{const x=L.filter(t=>phase(t)===k);return h`<a href="#/plan?v=${k}" class="${sel===k?'on':''}">${l}<small>${x.filter(t=>done(p,t.k)).length}/${x.length}</small></a>`;})}</div>
+  ${L.filter(t=>phase(t)===sel).map(t=>{const d=done(p,t.k);return h`<div class="task ${d?'done':t.due<Date.now()?'late':''}"><button class="check" aria-label="cocher ${COURT[t.k]}" ${canWrite()?'':'disabled'} data-a="${on(async()=>{await setDone(p.id,t.k,!d);await startIfNeeded(p.id);render();})}">${d?'✓':''}</button><button class="body" data-a="${on(()=>location.hash=lien(t))}"><span class="ic">${icone(t)}</span><span><time>${t.jour<-1?fmtD(t.due).slice(0,10)+' · ':''}${fmtT(t.due)}</time><b>${COURT[t.k]}</b></span></button></div>`;})}
+  <h2>Rappels</h2><button data-a="${on(()=>ics(p))}">📅 Mettre les rappels dans mon agenda</button>`;};
 
 function ics(p){const z=d=>d.toISOString().replace(/[-:]|\.\d{3}/g,'');const e=s=>s.replace(/([,;\\])/g,'\\$1');
   const ev=plan(p).filter(t=>t.due>Date.now()).map(t=>['BEGIN:VEVENT',`UID:${p.id}-${t.k}@pms`,`DTSTAMP:${z(new Date())}`,`DTSTART:${z(t.due)}`,`DTEND:${z(new Date(+t.due+9e5))}`,`SUMMARY:${e('PMS : '+t.titre)}`,'BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:PMS','END:VALARM','END:VEVENT'].join('\r\n'));
@@ -294,9 +310,10 @@ V.prestations=()=>h`<h1>Prestations</h1>${prestations().reverse().map(p=>{const 
   ${isOwner()&&p.statut!=='clôturée'?h`<button data-a="${on(()=>cloturer(p))}">Clôturer</button>`:''}
   ${isOwner()&&p.statut==='clôturée'?h`<button data-a="${on(async()=>{await put('prestations',{id:p.id,statut:'en cours'});render();})}">Rouvrir</button>`:''}
   ${isOwner()?h`<button class="danger" data-a="${on(async()=>{if(confirm('Supprimer cette prestation ? Ses relevés sont conservés.')){await put('prestations',{id:p.id,deleted:true});render();}})}">Supprimer</button>`:''}</div></div>`;})}
-  ${isOwner()?h`<h2>Nouvelle prestation</h2><label>Date</label><input id="d" type="date"><label>Lieu</label><input id="l"><label>Organisateur</label><input id="o"><label>Heure d’ouverture (H)</label><input id="hh" type="time"><label>Pâtons prévus</label><input id="n" inputmode="numeric" value="${reg('patons')}"><label>Eau</label>${chips('eau',['autonome','fournie'],'autonome')}
+  ${isOwner()?h`<p><a class="btn primary" href="#/nouvelle">➕ Nouvelle prestation</a></p>`:''}`;
+V.nouvelle=()=>!isOwner()?V.prestations():h`<h1>Nouvelle prestation</h1><label>Date</label><input id="d" type="date"><label>Lieu</label><input id="l" placeholder="ex. Marché de Léguevin"><label>Organisateur</label><input id="o"><label>Heure d’ouverture du stand</label><input id="hh" type="time"><label>Nombre de pâtons</label><input id="n" inputmode="numeric" value="${reg('patons')}"><label>Eau sur place</label>${chips('eau',['autonome','fournie'],'autonome')}
   ${saveBtn(async()=>{const d=$('#d').value,l=$('#l').value.trim(),hh=$('#hh').value,n=num($('#n').value);if(!need(d,'Date ?')||!need(l,'Lieu ?')||!need(hh,'Heure d’ouverture ?')||!need(n,'Nombre de pâtons ?'))return;
-    const p=await put('prestations',{date:d,lieu:l,organisateur:$('#o').value.trim(),heureH:hh,patons:n,eau:choice('eau'),statut:'en préparation'});META.current=p.id;await saveMeta();askNotif();location.hash='#/plan';})}`:''}`;
+    const p=await put('prestations',{date:d,lieu:l,organisateur:$('#o').value.trim(),heureH:hh,patons:n,eau:choice('eau'),statut:'en préparation'});META.current=p.id;await saveMeta();askNotif();location.hash='#/accueil';})}`;
 function cloturer(p){const b=bilan(p);modal(h`<h1>Clôturer la prestation</h1><p>${b.faits}/${b.att.length} relevés faits.</p>${b.manq.length?h`<p class="nc">Manquants :</p><ul>${b.manq.map(t=>h`<li>${fmtT(t.due)} · ${t.titre}</li>`)}</ul>`:''}<p>${b.ouvertes.length} non-conformité(s) encore ouverte(s).</p>
   <button class="primary" data-a="${on(async()=>{await put('prestations',{id:p.id,statut:'clôturée'});closeModal();META.exportP=p.id;location.hash='#/export';render();})}">Clôturer et exporter</button><p><button data-a="${on(closeModal)}">Annuler</button></p>`);}
 
@@ -383,13 +400,14 @@ async function sync(){
     if(dirty.length>100)scheduleSync();
   }catch(e){syncErr=e.message;}
   syncing=false;header();
-  if(changed&&!(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))&&/^#\/(accueil|plan|prestations|alertes)?$/.test(location.hash))render();
+  if(changed&&!(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))&&/^#\/(accueil|plan|prestations|alertes)?(\?.*)?$/.test(location.hash))render();
 }
 async function header(){
   if(!META.role)return;
   const n=await pending();
-  const t=!META.url?'Sur ce téléphone seul':syncing?'Synchronisation…':n?`En attente (${n})`:'Synchronisé ✓';
-  $('#top').innerHTML=h`<b>Farina et Fuoco</b><button class="sync ${syncErr?'danger':''}" data-a="${on(()=>{if(!META.url)return toast('Données enregistrées sur ce téléphone. Google Sheet : voir Réglages.');if(syncErr)toast('Dernière erreur : '+syncErr);sync();})}">${t}</button>`;
+  const t=!META.url?'📱 Local':syncing?'⏳ Envoi…':n?`⏳ ${n} en attente`:'☁️ Synchronisé';
+  const racine=/^(#\/(accueil|plan|releve|alertes|plus)?(\?.*)?)?$/.test(location.hash);
+  $('#top').innerHTML=h`${racine?h`<b>🍕 Farina et Fuoco</b>`:h`<button class="retour" data-a="${on(()=>history.length>1?history.back():location.hash='#/accueil')}">‹ Retour</button>`}<button class="sync ${syncErr?'danger':''}" data-a="${on(()=>{if(!META.url)return toast('Données enregistrées sur ce téléphone. Google Sheet : voir Réglages.');if(syncErr)toast('Dernière erreur : '+syncErr);sync();})}">${t}</button>`;
 }
 
 /* ---------- rappels et minuteurs ---------- */
@@ -416,10 +434,10 @@ function ecranAcces(){
   const join=location.hash.startsWith('#/join=')?decodeURIComponent(location.hash.slice(7)):'';
   const premier=!META.codes;
   $('#top').innerHTML=h`<b>Farina et Fuoco · Suivi PMS</b>`;$('#nav').innerHTML='';
-  $('#main').innerHTML=h`<h1>${premier?(join?'Rejoindre le suivi':'Première ouverture'):'Entrer le code'}</h1>
-  <label>Ton prénom (auteur des relevés)</label><input id="nom" value="${META.nom}" autocomplete="off">
-  <label>${premier&&!join?'Choisis le code exploitant (6 caractères minimum)':'Code d’accès'}</label><input id="code" type="password" autocomplete="off">
-  ${premier?h`<label>Adresse du Google Sheet partagé (vide si première installation)</label><input id="url" value="${join}">`:''}
+  $('#main').innerHTML=h`<div class="acces"><div class="grosico">🍕</div><h1>${premier?(join?'Rejoindre le suivi':'Bienvenue'):'Content de te revoir'}</h1>
+  <label>Ton prénom</label><input id="nom" value="${META.nom}" autocomplete="off">
+  <label>${premier&&!join?'Choisis un code (6 caractères minimum)':'Ton code'}</label><input id="code" type="password" autocomplete="off">
+  ${premier?h`<details ${join?'open':''}><summary>Connecter à Google (facultatif, possible plus tard)</summary><label>Adresse du script</label><input id="url" value="${join}"><p class="muted">Avec une adresse, le code doit être celui enregistré dans Google.</p></details>`:''}
   <p><button class="primary" data-a="${on(async()=>{
     const nom=$('#nom').value.trim(),code=$('#code').value.trim();if(!need(nom,'Ton prénom ?')||!need(code,'Le code ?'))return;
     const k=await sha(code),url=premier?$('#url').value.trim():'';
@@ -428,14 +446,15 @@ function ecranAcces(){
     else if(premier){if(code.length<6)return toast('6 caractères minimum');META={codes:{[k]:'exploitant'},role:'exploitant',nom};}
     else{if(!META.codes[k])return toast('Code incorrect');META.role=META.codes[k];META.nom=nom;}
     META.lock=false;META.seen=Date.now();await saveMeta();navigator.storage?.persist?.();location.hash='#/accueil';start();
-  })}">Entrer</button></p>`;
+  })}">Entrer</button></p></div>`;
 }
 function render(){
   if(!META.role||META.lock)return;
   const [path,qs]=location.hash.replace(/^#\//,'').split('?');const name=V[path]?path:'accueil';
   for(const k in ACT)if(!$('#modal').querySelector(`[data-a="${k}"]`)&&!$('#top').querySelector(`[data-a="${k}"]`))delete ACT[k];
   $('#main').innerHTML=V[name](new URLSearchParams(qs||''));
-  $('#nav').innerHTML=h`${[['accueil','Accueil'],['plan','Plan'],['releve','Relevé'],['alertes',`Alertes${ncOuvertes().length?' ('+ncOuvertes().length+')':''}`],['export','Export']].map(([r,l])=>h`<a href="#/${r}" class="${name===r?'on':''}">${l}</a>`)}`;
+  const k=ncOuvertes().length;
+  $('#nav').innerHTML=h`${[['accueil','🏠','Accueil'],['plan','📋','Étapes'],['releve','➕','Noter'],['alertes','🚨','Alertes'],['plus','☰','Plus']].map(([r,i,l])=>h`<a href="#/${r}" class="${name===r?'on':''}"><span>${i}</span>${l}${r==='alertes'&&k?h`<em>${k}</em>`:''}</a>`)}`;
   header();tick();
 }
 let started=false;
@@ -447,7 +466,7 @@ function start(){
   setInterval(tick,1000);
   setInterval(async()=>{await checkTimers();rappels();META.seen=Date.now();saveMeta();
     const typing=$('#main input:focus, #main textarea:focus')||$$('#main input[inputmode], #main textarea').some(i=>i.value!==i.defaultValue);
-    if(!typing&&$('#modal').hidden&&/^#\/(lot|accueil|plan)?$/.test(location.hash))render();},30000);
+    if(!typing&&$('#modal').hidden&&/^#\/(lot|accueil|plan)?(\?.*)?$/.test(location.hash))render();},30000);
   setInterval(sync,120000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkTimers();sync();}});
 }
